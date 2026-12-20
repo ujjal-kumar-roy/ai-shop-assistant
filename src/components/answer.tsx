@@ -37,20 +37,28 @@ export function citedIds(text: string, sources?: Sources): string[] {
   return ids;
 }
 
-function inline(text: string, numbers: Map<string, number>, keyPrefix: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*|\[[A-Za-z0-9-]+\])/g).map((part, i) => {
+function citations(text: string, numbers: Map<string, number>, messageId: number, keyPrefix: string): ReactNode[] {
+  return text.split(/(\[[A-Za-z0-9-]+\])/g).map((part, i) => {
     const key = keyPrefix + "-" + i;
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={key}>{part.slice(2, -2)}</strong>;
     const id = part.match(/^\[([A-Za-z0-9-]+)\]$/)?.[1];
-    if (id) {
-      const n = numbers.get(id);
-      return n ? (
-        <a key={key} href={"#src-" + keyPrefix.split("-")[0] + "-" + id} className="ml-0.5 align-super text-[0.7em] font-semibold text-emerald-700 no-underline hover:underline" aria-label={"source " + n}>
-          {n}
-        </a>
-      ) : null;
+    if (!id) return <Fragment key={key}>{part}</Fragment>;
+    const n = numbers.get(id);
+    return n ? (
+      <a key={key} href={"#src-" + messageId + "-" + id} className="ml-0.5 align-super text-[0.7em] font-semibold text-emerald-700 no-underline hover:underline" aria-label={"source " + n}>
+        {n}
+      </a>
+    ) : null;
+  });
+}
+
+// Bold text can contain a citation ("**Skyline Rain Jacket [P001]**"), so citations are parsed inside bold too.
+function inline(text: string, numbers: Map<string, number>, messageId: number, keyPrefix: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) => {
+    const key = keyPrefix + "-" + i;
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={key}>{citations(part.slice(2, -2), numbers, messageId, key)}</strong>;
     }
-    return <Fragment key={key}>{part}</Fragment>;
+    return <Fragment key={key}>{citations(part, numbers, messageId, key)}</Fragment>;
   });
 }
 
@@ -66,7 +74,7 @@ export function Answer({ text, sources, messageId }: { text: string; sources?: S
       blocks.push(
         <ul key={key} className="my-2 list-disc space-y-1 pl-5">
           {bullets.map((b, i) => (
-            <li key={i}>{inline(b, numbers, messageId + "-" + key + "-" + i)}</li>
+            <li key={i}>{inline(b, numbers, messageId, key + "-" + i)}</li>
           ))}
         </ul>,
       );
@@ -80,7 +88,7 @@ export function Answer({ text, sources, messageId }: { text: string; sources?: S
       return;
     }
     flush("ul" + i);
-    if (line.trim()) blocks.push(<p key={"p" + i} className="my-2 first:mt-0 last:mb-0">{inline(line, numbers, messageId + "-p" + i)}</p>);
+    if (line.trim()) blocks.push(<p key={"p" + i} className="my-2 first:mt-0 last:mb-0">{inline(line, numbers, messageId, "p" + i)}</p>);
   });
   flush("ul-end");
   return <div className="leading-relaxed">{blocks}</div>;

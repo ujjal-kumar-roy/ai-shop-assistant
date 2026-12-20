@@ -47,7 +47,7 @@ pnpm dev
 Open http://localhost:3000.
 
 ```bash
-pnpm test        # 16 unit tests: search, order lookup, rate limiter
+pnpm test        # 20 unit tests: search, order lookup, rate limiter, answer rendering
 pnpm lint
 pnpm build
 ```
